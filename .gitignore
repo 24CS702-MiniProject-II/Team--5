@@ -1,0 +1,18 @@
+# Python & virtual environment
+.venv/
+__pycache__/
+*.py[cod]
+*.egg-info/
+
+# Local secrets & environment variables
+.flask_secret
+.env
+
+# Runtime database & user-uploaded files
+honest_reviewer.db
+uploads/
+reports/
+
+# OS / Editor files
+.DS_Store
+Thumbs.db

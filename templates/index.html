@@ -1,0 +1,624 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>HONEST_REVIEWER – AI-Powered Fake Review Detection System</title>
+  <meta
+    name="description"
+    content="HONEST_REVIEWER analyzes product reviews and CSV datasets using your trained TF-IDF and Multinomial Naive Bayes model with explainable AI and PDF/CSV reports."
+  />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link
+    href="https://fonts.googleapis.com/css2?family=JetBrains+Mono:wght@400;500&family=Plus+Jakarta+Sans:wght@400;500;600;700;800&display=swap"
+    rel="stylesheet"
+  />
+  <link rel="stylesheet" href="{{ url_for('static', filename='style.css') }}" />
+</head>
+<body>
+  <div class="app-shell">
+    <!-- Mobile Backdrop -->
+    <div class="sidebar-backdrop" id="sidebarBackdrop" hidden></div>
+
+    <!-- Sidebar Navigation -->
+    <aside class="sidebar" id="sidebar" aria-label="Primary navigation">
+      <div class="sidebar-brand">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="22" height="22" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <div>
+          <span class="brand-name">HONEST_REVIEWER</span>
+          <span class="brand-tag">AI Review Authenticity</span>
+        </div>
+      </div>
+
+      <nav class="sidebar-nav">
+        <button type="button" class="nav-item active" data-view="dashboard">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <rect x="3" y="3" width="7" height="7" rx="1.5" />
+            <rect x="14" y="3" width="7" height="7" rx="1.5" />
+            <rect x="3" y="14" width="7" height="7" rx="1.5" />
+            <rect x="14" y="14" width="7" height="7" rx="1.5" />
+          </svg>
+          <span>Dashboard</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="detector">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="11" cy="11" r="8" />
+            <line x1="21" y1="21" x2="16.65" y2="16.65" />
+          </svg>
+          <span>Review Detector</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="batch">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+            <polyline points="14 2 14 8 20 8" />
+            <path d="M12 18v-6" />
+            <path d="m9 15 3-3 3 3" />
+          </svg>
+          <span>CSV Batch Detection</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="history">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <circle cx="12" cy="12" r="10" />
+            <polyline points="12 6 12 12 16 14" />
+          </svg>
+          <span>Review History</span>
+        </button>
+
+        <button type="button" class="nav-item" data-view="datasets">
+          <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+            <ellipse cx="12" cy="5" rx="9" ry="3" />
+            <path d="M21 12c0 1.66-4 3-9 3s-9-1.34-9-3" />
+            <path d="M3 5v14c0 1.66 4 3 9 3s9-1.34 9-3V5" />
+          </svg>
+          <span>Dataset Manager</span>
+        </button>
+      </nav>
+
+      <div class="sidebar-footer">
+        <div class="model-mini-card">
+          <div class="mini-label">Active Engine</div>
+          <div class="mini-title">Original Model (.pkl)</div>
+          <div class="mini-meta">TF-IDF + MultinomialNB · 85.39%</div>
+        </div>
+      </div>
+    </aside>
+
+    <!-- Main Workspace -->
+    <div class="main-shell">
+      <!-- Top Header -->
+      <header class="topbar">
+        <div class="topbar-left">
+          <button type="button" class="icon-btn mobile-menu-btn" id="mobileMenuBtn" aria-label="Open menu">
+            <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+          <div>
+            <h1 class="page-title" id="pageTitle">Dashboard</h1>
+            <p class="page-subtitle" id="pageSubtitle">AI-Powered Fake Review Detection Overview</p>
+          </div>
+        </div>
+
+        <div class="topbar-right">
+          <div class="status-pill" id="healthPill">
+            <span class="status-dot" id="healthDot"></span>
+            <span id="healthText">Model Ready</span>
+          </div>
+
+          <div class="auth-area" id="guestAuthArea">
+            <button type="button" class="btn btn-outline btn-sm" id="openLoginBtn">Sign In</button>
+            <button type="button" class="btn btn-primary btn-sm" id="openRegisterBtn">Register</button>
+          </div>
+
+          <div class="user-menu" id="userMenuArea" hidden>
+            <div class="user-avatar" id="userAvatar">U</div>
+            <div class="user-details">
+              <span class="user-name" id="userName">User</span>
+              <span class="user-email" id="userEmail">user@example.com</span>
+            </div>
+            <button type="button" class="btn btn-outline btn-sm" id="logoutBtn">Sign Out</button>
+          </div>
+        </div>
+      </header>
+
+      <!-- Content Views -->
+      <main class="content">
+        <!-- =================== VIEW 1: DASHBOARD =================== -->
+        <section class="view active" id="view-dashboard">
+          <div class="hero-card">
+            <div class="hero-content">
+              <span class="badge-gradient">Original Pre-Trained Model Active</span>
+              <h2>Detect deceptive reviews with explainable AI</h2>
+              <p>
+                HONEST_REVIEWER reuses your trained <code>fraudulent_review_model.pkl</code> pipeline
+                with exact notebook preprocessing to analyze single reviews, inspect Kaggle datasets,
+                and generate downloadable CSV &amp; PDF reports.
+              </p>
+              <div class="hero-actions">
+                <button type="button" class="btn btn-white" data-goto="detector">Analyze a Review</button>
+                <button type="button" class="btn btn-ghost-white" data-goto="batch">Upload CSV Batch</button>
+              </div>
+            </div>
+            <div class="hero-side-stats">
+              <div class="hero-stat-box">
+                <span class="hero-stat-num">85.39%</span>
+                <span class="hero-stat-lbl">Amazon Test Acc.</span>
+              </div>
+              <div class="hero-stat-box">
+                <span class="hero-stat-num">40,419</span>
+                <span class="hero-stat-lbl">Training Reviews</span>
+              </div>
+              <div class="hero-stat-box">
+                <span class="hero-stat-num">5,000</span>
+                <span class="hero-stat-lbl">TF-IDF Features</span>
+              </div>
+              <div class="hero-stat-box">
+                <span class="hero-stat-num">2</span>
+                <span class="hero-stat-lbl">Classes (CG / OR)</span>
+              </div>
+            </div>
+          </div>
+
+          <div class="kpi-grid">
+            <div class="kpi-card">
+              <span class="kpi-label">Total Reviews Analyzed</span>
+              <span class="kpi-value" id="kpiTotal">0</span>
+              <span class="kpi-foot" id="kpiTotalSub">Sign in to save personal stats</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Predicted Fake (CG)</span>
+              <span class="kpi-value text-fake" id="kpiFake">0</span>
+              <span class="kpi-foot" id="kpiFakePct">0.0% of analyzed</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Predicted Genuine (OR)</span>
+              <span class="kpi-value text-genuine" id="kpiGenuine">0</span>
+              <span class="kpi-foot" id="kpiGenuinePct">0.0% of analyzed</span>
+            </div>
+            <div class="kpi-card">
+              <span class="kpi-label">Managed Datasets</span>
+              <span class="kpi-value text-purple" id="kpiDatasets">0</span>
+              <span class="kpi-foot">Original + Additional CSVs</span>
+            </div>
+          </div>
+
+          <div class="grid-2">
+            <div class="panel">
+              <div class="panel-header">
+                <h3>Prediction Breakdown</h3>
+                <span class="muted-small">Single + Batch combined</span>
+              </div>
+              <div class="chart-wrap">
+                <div class="donut-container">
+                  <svg viewBox="0 0 120 120" class="donut-svg" aria-label="Genuine vs Fake distribution chart">
+                    <circle cx="60" cy="60" r="46" class="donut-track" />
+                    <circle cx="60" cy="60" r="46" class="donut-seg genuine" id="dashDonutGenuine" />
+                    <circle cx="60" cy="60" r="46" class="donut-seg fake" id="dashDonutFake" />
+                  </svg>
+                  <div class="donut-center">
+                    <span class="donut-center-num" id="dashDonutTotal">0</span>
+                    <span class="donut-center-lbl">Analyzed</span>
+                  </div>
+                </div>
+                <div class="chart-legend">
+                  <div class="legend-row">
+                    <span class="dot dot-genuine"></span>
+                    <span>Genuine (OR)</span>
+                    <strong id="dashLegendGenuine">0 (0%)</strong>
+                  </div>
+                  <div class="legend-row">
+                    <span class="dot dot-fake"></span>
+                    <span>Fake (CG)</span>
+                    <strong id="dashLegendFake">0 (0%)</strong>
+                  </div>
+                  <div class="legend-row">
+                    <span class="dot dot-purple"></span>
+                    <span>Batch Jobs</span>
+                    <strong id="dashLegendJobs">0</strong>
+                  </div>
+                  <div class="legend-row">
+                    <span class="dot dot-blue"></span>
+                    <span>Avg Single Conf.</span>
+                    <strong id="dashLegendConf">0.0%</strong>
+                  </div>
+                </div>
+              </div>
+            </div>
+
+            <div class="panel">
+              <div class="panel-header">
+                <h3>Recent Activity</h3>
+                <button type="button" class="link-btn" data-goto="history">View history →</button>
+              </div>
+              <div id="dashRecentList" class="mini-list">
+                <p class="empty-state">Sign in and analyze a review to track your recent activity here.</p>
+              </div>
+            </div>
+          </div>
+
+          <div class="notice-banner notice-info">
+            <svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="10" />
+              <line x1="12" y1="16" x2="12" y2="12" />
+              <line x1="12" y1="8" x2="12.01" y2="8" />
+            </svg>
+            <div>
+              <strong>Important Academic Note:</strong> Your original model was trained on short Amazon product reviews (<code>CG</code> vs <code>OR</code>). Cross-domain datasets such as the <em>Deceptive Opinion Spam Corpus</em> (hotel reviews) may show lower accuracy and should be evaluated separately—never assume 85.39% carries over to every dataset.
+            </div>
+          </div>
+        </section>
+
+        <!-- =================== VIEW 2: SINGLE REVIEW DETECTOR =================== -->
+        <section class="view" id="view-detector">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>AI Fake Review Detection</h3>
+                <p class="muted-small">Works immediately for guests. Sign in to save results to your SQLite Review History.</p>
+              </div>
+              <span class="shortcut-hint"><kbd>Ctrl</kbd> + <kbd>Enter</kbd></span>
+            </div>
+
+            <form id="singleForm" novalidate>
+              <label for="reviewInput" class="sr-only">Product review text</label>
+              <div class="textarea-box">
+                <textarea
+                  id="reviewInput"
+                  rows="6"
+                  maxlength="10000"
+                  placeholder="Paste or type a product review to check authenticity..."
+                ></textarea>
+                <div class="textarea-meta">
+                  <span id="wordCount">0 words</span>
+                  <span>·</span>
+                  <span id="charCount">0 / 10,000 chars</span>
+                </div>
+              </div>
+
+              <div class="samples-bar">
+                <span class="samples-label">Try sample:</span>
+                <div id="samplePills" class="pill-group"></div>
+              </div>
+
+              <div class="alert-box alert-error" id="singleError" hidden></div>
+
+              <div class="btn-row">
+                <button type="submit" class="btn btn-primary" id="singleSubmitBtn">
+                  <span class="spinner" id="singleSpinner" hidden></span>
+                  <span id="singleBtnLabel">Check Review</span>
+                </button>
+                <button type="button" class="btn btn-outline" id="singleClearBtn">Clear</button>
+              </div>
+            </form>
+          </div>
+
+          <div class="panel result-panel" id="singleResult" hidden>
+            <div class="verdict-banner" id="verdictBanner">
+              <div class="verdict-icon" id="verdictIcon"></div>
+              <div class="verdict-info">
+                <span class="verdict-kicker" id="verdictKicker">Model Prediction</span>
+                <h3 class="verdict-title" id="verdictTitle">—</h3>
+                <p class="verdict-desc" id="verdictDesc">—</p>
+              </div>
+              <div class="verdict-score">
+                <span class="verdict-pct" id="verdictPct">0%</span>
+                <span class="verdict-lbl">Confidence</span>
+              </div>
+            </div>
+
+            <div class="prob-bars">
+              <div class="prob-row">
+                <div class="prob-head">
+                  <span><span class="dot dot-genuine"></span> Genuine Review (OR)</span>
+                  <strong id="singleGenuinePct">0%</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-genuine" id="singleGenuineBar"></div></div>
+              </div>
+              <div class="prob-row">
+                <div class="prob-head">
+                  <span><span class="dot dot-fake"></span> Fake Review (CG)</span>
+                  <strong id="singleFakePct">0%</strong>
+                </div>
+                <div class="bar-track"><div class="bar-fill bar-fake" id="singleFakeBar"></div></div>
+              </div>
+            </div>
+
+            <!-- Explainable AI Section -->
+            <div class="xai-section">
+              <div class="panel-header">
+                <div>
+                  <h4>Explainable AI — Word Influence Breakdown</h4>
+                  <p class="muted-small">Exact Multinomial Naive Bayes log-probability contributions from your trained model.</p>
+                </div>
+                <span class="pill-tag" id="xaiVocabBadge">0 vocab matches</span>
+              </div>
+              <div class="grid-2">
+                <div class="xai-col">
+                  <div class="xai-col-title text-fake">Signals pushing toward Fake (CG)</div>
+                  <div id="xaiFakeList" class="xai-list"></div>
+                </div>
+                <div class="xai-col">
+                  <div class="xai-col-title text-genuine">Signals pushing toward Genuine (OR)</div>
+                  <div id="xaiGenuineList" class="xai-list"></div>
+                </div>
+              </div>
+            </div>
+
+            <details class="details-box">
+              <summary>View exact cleaned text sent to the model</summary>
+              <code class="mono-preview" id="singleCleanedText">—</code>
+            </details>
+          </div>
+        </section>
+
+        <!-- =================== VIEW 3: CSV BATCH DETECTION =================== -->
+        <section class="view" id="view-batch">
+          <div class="auth-gate notice-banner notice-purple" id="batchAuthGate" hidden>
+            <div>
+              <strong>Sign in required for CSV Batch Detection &amp; Reports.</strong>
+              <p class="muted-small" style="margin: 2px 0 0;">Create a free local account to upload CSV files, run batch predictions, and download CSV/PDF reports privately.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="batchSignInBtn">Sign In</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Upload CSV for Batch Analysis</h3>
+                <p class="muted-small">Auto-detects review columns (<code>text</code>, <code>text_</code>, <code>review</code>, <code>comment</code>, etc.). Max size: 10 MB · Up to 50,000 rows.</p>
+              </div>
+            </div>
+
+            <div class="dropzone" id="batchDropzone">
+              <input type="file" id="batchFileInput" accept=".csv" hidden />
+              <div class="dropzone-icon">
+                <svg width="28" height="28" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+                  <path d="M21 15v4a2 2 0 0 1-2 2H5a2 2 0 0 1-2-2v-4" />
+                  <polyline points="17 8 12 3 7 8" />
+                  <line x1="12" y1="3" x2="12" y2="15" />
+                </svg>
+              </div>
+              <h4>Drag &amp; drop a <code>.csv</code> file here, or click to browse</h4>
+              <p class="muted-small">Sentiment columns like <code>polarity</code> or <code>rating</code> are never treated as fake/genuine labels.</p>
+              <div class="btn-row center">
+                <button type="button" class="btn btn-primary btn-sm" id="batchChooseBtn">Choose CSV File</button>
+                <button type="button" class="btn btn-outline btn-sm" id="quickAnalyzeDeceptiveBtn">Run on deceptive-opinion.csv</button>
+              </div>
+            </div>
+
+            <div class="alert-box alert-error" id="batchError" hidden></div>
+            <div class="loading-bar" id="batchLoading" hidden>
+              <span class="spinner spinner-dark"></span>
+              <span>Inspecting CSV and analyzing reviews with your original model...</span>
+            </div>
+          </div>
+
+          <!-- Active Batch Report -->
+          <div id="batchReportContainer" hidden>
+            <div class="panel">
+              <div class="panel-header">
+                <div>
+                  <h3 id="batchReportTitle">Batch Analysis Report</h3>
+                  <p class="muted-small" id="batchReportMeta">—</p>
+                </div>
+                <div class="btn-row">
+                  <a class="btn btn-outline btn-sm" id="downloadCsvBtn" href="#">Download CSV</a>
+                  <a class="btn btn-primary btn-sm" id="downloadPdfBtn" href="#">Download PDF</a>
+                </div>
+              </div>
+
+              <div id="batchWarningsBox" class="warnings-stack"></div>
+
+              <div class="kpi-grid">
+                <div class="kpi-card">
+                  <span class="kpi-label">Total Rows</span>
+                  <span class="kpi-value" id="bTotalRows">0</span>
+                  <span class="kpi-foot" id="bSkippedFoot">0 skipped</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Predicted Fake (CG)</span>
+                  <span class="kpi-value text-fake" id="bFakeCount">0</span>
+                  <span class="kpi-foot" id="bFakePct">0.00%</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Predicted Genuine (OR)</span>
+                  <span class="kpi-value text-genuine" id="bGenuineCount">0</span>
+                  <span class="kpi-foot" id="bGenuinePct">0.00%</span>
+                </div>
+                <div class="kpi-card">
+                  <span class="kpi-label">Avg Confidence</span>
+                  <span class="kpi-value text-purple" id="bAvgConf">0%</span>
+                  <span class="kpi-foot" id="bLabelStatus">Unlabeled</span>
+                </div>
+              </div>
+
+              <!-- Optional Ground-Truth Evaluation Box -->
+              <div id="batchEvalBox" class="eval-box" hidden>
+                <div class="panel-header">
+                  <div>
+                    <h4>Separate Ground-Truth Evaluation</h4>
+                    <p class="muted-small">Computed strictly from verified authenticity labels in this CSV (never sentiment or star ratings).</p>
+                  </div>
+                  <span class="badge badge-purple" id="bEvalAccBadge">Accuracy: 0%</span>
+                </div>
+                <div class="table-wrap">
+                  <table class="data-table">
+                    <thead>
+                      <tr>
+                        <th>Class</th>
+                        <th>Precision</th>
+                        <th>Recall</th>
+                        <th>F1-Score</th>
+                        <th>Support</th>
+                      </tr>
+                    </thead>
+                    <tbody id="bEvalTableBody"></tbody>
+                  </table>
+                </div>
+              </div>
+
+              <!-- Filterable Batch Rows Table -->
+              <div class="table-toolbar">
+                <input type="search" id="batchSearchInput" class="input-field" placeholder="Search analyzed reviews..." />
+                <select id="batchFilterSelect" class="input-field select-compact">
+                  <option value="all">All predictions</option>
+                  <option value="fake">Fake (CG)</option>
+                  <option value="genuine">Genuine (OR)</option>
+                  <option value="skipped">Skipped</option>
+                </select>
+              </div>
+              <div class="table-wrap">
+                <table class="data-table">
+                  <thead>
+                    <tr>
+                      <th>#</th>
+                      <th>Prediction</th>
+                      <th>Conf.</th>
+                      <th>True Label</th>
+                      <th>Top Signals</th>
+                      <th>Review Excerpt</th>
+                    </tr>
+                  </thead>
+                  <tbody id="batchResultsBody"></tbody>
+                </table>
+              </div>
+              <div class="pagination-bar" id="batchPagination"></div>
+            </div>
+          </div>
+
+          <!-- Saved Batch Jobs List -->
+          <div class="panel">
+            <div class="panel-header">
+              <h3>Saved Batch Reports</h3>
+              <button type="button" class="link-btn" id="refreshJobsBtn">Refresh</button>
+            </div>
+            <div id="batchJobsList" class="jobs-list">
+              <p class="empty-state">No batch reports yet.</p>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================== VIEW 4: REVIEW HISTORY =================== -->
+        <section class="view" id="view-history">
+          <div class="auth-gate notice-banner notice-purple" id="historyAuthGate" hidden>
+            <div>
+              <strong>Sign in to view your saved Review History.</strong>
+              <p class="muted-small" style="margin: 2px 0 0;">Every review you check while signed in is stored privately in SQLite.</p>
+            </div>
+            <button type="button" class="btn btn-primary btn-sm" id="historySignInBtn">Sign In</button>
+          </div>
+
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Review History (SQLite)</h3>
+                <p class="muted-small">Search, filter, and manage your past single-review checks.</p>
+              </div>
+              <button type="button" class="btn btn-outline btn-sm text-fake" id="clearAllHistoryBtn">Clear All</button>
+            </div>
+
+            <div class="table-toolbar">
+              <input type="search" id="historySearchInput" class="input-field" placeholder="Search review text..." />
+              <select id="historyFilterSelect" class="input-field select-compact">
+                <option value="all">All reviews</option>
+                <option value="fake">Fake (CG)</option>
+                <option value="genuine">Genuine (OR)</option>
+              </select>
+            </div>
+
+            <div class="table-wrap">
+              <table class="data-table">
+                <thead>
+                  <tr>
+                    <th>Date (UTC)</th>
+                    <th>Prediction</th>
+                    <th>Confidence</th>
+                    <th>Review</th>
+                    <th>Action</th>
+                  </tr>
+                </thead>
+                <tbody id="historyTableBody">
+                  <tr><td colspan="5" class="empty-cell">Sign in to view your saved history.</td></tr>
+                </tbody>
+              </table>
+            </div>
+          </div>
+        </section>
+
+        <!-- =================== VIEW 5: DATASET MANAGER =================== -->
+        <section class="view" id="view-datasets">
+          <div class="panel">
+            <div class="panel-header">
+              <div>
+                <h3>Dataset Management System</h3>
+                <p class="muted-small">Inspect CSV schemas, verify label compatibility, separate sentiment columns from authenticity labels, and organize additional Kaggle datasets inside <code>datasets/</code>.</p>
+              </div>
+              <div class="btn-row">
+                <input type="file" id="datasetUploadInput" accept=".csv" hidden />
+                <button type="button" class="btn btn-primary btn-sm" id="uploadDatasetBtn">+ Add CSV Dataset</button>
+              </div>
+            </div>
+            <div class="alert-box alert-error" id="datasetError" hidden></div>
+            <div id="datasetsGrid" class="datasets-grid"></div>
+          </div>
+        </section>
+      </main>
+    </div>
+  </div>
+
+  <!-- Auth Modal (Login / Register) -->
+  <div class="modal-overlay" id="authModal" hidden role="dialog" aria-modal="true" aria-labelledby="authModalTitle">
+    <div class="modal-card">
+      <button type="button" class="modal-close" id="closeAuthModal" aria-label="Close">&times;</button>
+      <div class="modal-header">
+        <div class="brand-logo" aria-hidden="true">
+          <svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.3" stroke-linecap="round" stroke-linejoin="round">
+            <path d="M12 22s8-4 8-10V5l-8-3-8 3v7c0 6 8 10 8 10z" />
+            <path d="m9 12 2 2 4-4" />
+          </svg>
+        </div>
+        <h3 id="authModalTitle">Sign in to HONEST_REVIEWER</h3>
+        <p class="muted-small" id="authModalSubtitle">Passwords are stored securely using salted cryptographic hashing.</p>
+      </div>
+
+      <div class="auth-tabs">
+        <button type="button" class="auth-tab active" data-auth-tab="login">Sign In</button>
+        <button type="button" class="auth-tab" data-auth-tab="register">Register</button>
+      </div>
+
+      <form id="authForm" novalidate>
+        <div class="form-group" id="fullNameGroup" hidden>
+          <label for="authFullName">Full Name</label>
+          <input type="text" id="authFullName" class="input-field" placeholder="e.g., Raguraman S" autocomplete="name" />
+        </div>
+        <div class="form-group">
+          <label for="authEmail">Email Address</label>
+          <input type="email" id="authEmail" class="input-field" placeholder="student@college.edu" autocomplete="email" required />
+        </div>
+        <div class="form-group">
+          <label for="authPassword">Password</label>
+          <input type="password" id="authPassword" class="input-field" placeholder="Minimum 8 characters" autocomplete="current-password" required />
+        </div>
+        <div class="alert-box alert-error" id="authError" hidden></div>
+        <button type="submit" class="btn btn-primary full-width" id="authSubmitBtn">Sign In</button>
+      </form>
+    </div>
+  </div>
+
+  <!-- Toast Notification -->
+  <div class="toast" id="toast" role="status" aria-live="polite" hidden></div>
+
+  <script src="{{ url_for('static', filename='script.js') }}"></script>
+</body>
+</html>
